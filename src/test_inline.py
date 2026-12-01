@@ -1,6 +1,6 @@
 import unittest
 from textnode import TextNode, TextType
-from inline import split_nodes_delimiter
+from inline import split_nodes_delimiter, extract_markdown_images, extract_markdown_links
 
 
 class TestSplitNodesDelimiter(unittest.TestCase):
@@ -118,6 +118,22 @@ class TestSplitNodesDelimiter(unittest.TestCase):
             TextNode(" in the middle", TextType.TEXT)
         ]
         self.assertEqual(new_nodes, expected_nodes)
+
+
+class TestExtractImagesAndLinks(unittest.TestCase):
+    def test_extract_markdown_images(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+        self.assertListEqual([("image", "https://i.imgur.com/zjjcJKZ.png")], matches)
+
+    def test_extract_markdown_links(self):
+        matches = extract_markdown_links(
+            "This is text with a [link](https://orteil.dashnet.org/cookieclicker/)"
+        )
+        self.assertListEqual([("link", "https://orteil.dashnet.org/cookieclicker/")], matches)
+
+    # I should write more tests, but I think this is fine for noe
 
 
 if __name__ == "__main__":
