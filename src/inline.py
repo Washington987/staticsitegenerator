@@ -26,3 +26,46 @@ def extract_markdown_images(text: str) -> list[tuple[str, str]]:
 
 def extract_markdown_links(text: str) -> list[tuple[str, str]]:
     return re.findall(r"(?<!!)\[([^\[\]]*)\]\(([^\(\)]*)\)", text)
+
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            new_nodes.append(node)
+            continue
+        images = extract_markdown_images(node.text)
+        if len(images) == 0:
+            new_nodes.append(node)
+            continue
+        text = node.text
+        for image_alt, image_link in images:
+            before_text, after_text = text.split(f"![{image_alt}]({image_link})", 1)
+            if len(before_text) > 0:
+                new_nodes.append(TextNode(before_text, TextType.TEXT))
+            new_nodes.append(TextNode(image_alt, TextType.IMAGE, image_link))
+            text = after_text
+        if len(text) > 0:
+            new_nodes.append(TextNode(text, TextType.TEXT))
+    return new_nodes
+
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            new_nodes.append(node)
+            continue
+        links = extract_markdown_links(node.text)
+        if len(links) == 0:
+            new_nodes.append(node)
+            continue
+        text = node.text
+        for link_anchor, link_url in links:
+            before_text, after_text = text.split(f"[{link_anchor}]({link_url})", 1)
+            if len(before_text) > 0:
+                new_nodes.append(TextNode(before_text, TextType.TEXT))
+            new_nodes.append(TextNode(link_anchor, TextType.LINK, link_url))
+            text = after_text
+        if len(text) > 0:
+            new_nodes.append(TextNode(text, TextType.TEXT))
+    return new_nodes

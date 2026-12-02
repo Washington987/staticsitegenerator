@@ -1,6 +1,6 @@
 import unittest
 from textnode import TextNode, TextType
-from inline import split_nodes_delimiter, extract_markdown_images, extract_markdown_links
+from inline import *
 
 
 class TestSplitNodesDelimiter(unittest.TestCase):
@@ -133,7 +133,105 @@ class TestExtractImagesAndLinks(unittest.TestCase):
         )
         self.assertListEqual([("link", "https://orteil.dashnet.org/cookieclicker/")], matches)
 
-    # I should write more tests, but I think this is fine for noe
+    # I should write more tests (like for multiple images/links in the text), but I think this is fine for now
+
+
+class TestSplitImagesandLinks(unittest.TestCase):
+    def test_split_images(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_images_duplicate_images(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another of the same ![image](https://i.imgur.com/zjjcJKZ.png)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode(" and another of the same ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_links(self):
+        node = TextNode(
+            "This is text with a [link](https://orteil.dashnet.org/cookieclicker/) and another [second link](https://www.twitch.tv/)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "https://orteil.dashnet.org/cookieclicker/"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("second link", TextType.LINK, "https://www.twitch.tv/"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_links_duplicate_links(self):
+        node = TextNode(
+            "This is text with a [link](https://orteil.dashnet.org/cookieclicker/) and another of the same [link](https://orteil.dashnet.org/cookieclicker/)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "https://orteil.dashnet.org/cookieclicker/"),
+                TextNode(" and another of the same ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "https://orteil.dashnet.org/cookieclicker/"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_images_ignore_link(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png), a [link](https://orteil.dashnet.org/cookieclicker/), and another ![second image](https://i.imgur.com/3elNhQu.png)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode(", a [link](https://orteil.dashnet.org/cookieclicker/), and another ", TextType.TEXT),
+                TextNode("second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_links_ignore_image(self):
+        node = TextNode(
+            "This is text with a [link](https://orteil.dashnet.org/cookieclicker/), an ![image](https://i.imgur.com/zjjcJKZ.png), and another [second link](https://www.twitch.tv/)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "https://orteil.dashnet.org/cookieclicker/"),
+                TextNode(", an ![image](https://i.imgur.com/zjjcJKZ.png), and another ", TextType.TEXT),
+                TextNode("second link", TextType.LINK, "https://www.twitch.tv/"),
+            ],
+            new_nodes,
+        )
 
 
 if __name__ == "__main__":
