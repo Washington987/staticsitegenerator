@@ -86,30 +86,42 @@ heading""",
     def test_code_block_variations(self):
         test_blocks = [
             """```
+
 ```""",
             """```
-Test code```""",
+Test code
+```""",
             """```
 Multiline
 Test
-Code```""",
-            """```
-Multiline test code
-Ending on a new line
+Code
 ```""",
             """```No 
 Beginning
 Newline
 Is
+Bad
+```""",
+            """```
+No 
+Ending
+Newline
+Is
 Bad```""",
             """``
-Missing one starting backtick is bad```""",
+Missing one starting backtick is bad
+```""",
             """```
-Missing one ending backtick is bad``""",
+Missing one ending backtick is bad
+``""",
             """````
-One extra starting backtick is bad```""",
+One extra starting backtick is bad
+```""",
             """```
-Extra ending backticks should still work`````"""
+One extra ending backticks is bad
+````""",
+            """```
+```""",
         ]
         test_block_types = []
         for block in test_blocks:
@@ -119,12 +131,13 @@ Extra ending backticks should still work`````"""
                 BlockType.CODE,
                 BlockType.CODE,
                 BlockType.CODE,
-                BlockType.CODE,
                 BlockType.PARAGRAPH,
                 BlockType.PARAGRAPH,
                 BlockType.PARAGRAPH,
                 BlockType.PARAGRAPH,
-                BlockType.CODE
+                BlockType.PARAGRAPH,
+                BlockType.PARAGRAPH,
+                BlockType.PARAGRAPH
             ],
             test_block_types
         )
@@ -335,6 +348,113 @@ paragraph"""
                 BlockType.PARAGRAPH
             ],
             test_block_types
+        )
+
+
+class TestMarkdownToHTMLNode(unittest.TestCase):
+    def test_paragraphs(self):
+        md = """
+This is **bolded** paragraph
+text in a p
+tag here
+
+This is another paragraph with _italic_ text and `code` here
+
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><p>This is <b>bolded</b> paragraph text in a p tag here</p><p>This is another paragraph with <i>italic</i> text and <code>code</code> here</p></div>",
+        )
+
+
+    def test_codeblock(self):
+        md = """
+```
+This is text that _should_ remain
+the **same** even with inline stuff
+```
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><pre><code>This is text that _should_ remain\nthe **same** even with inline stuff\n</code></pre></div>",
+        )
+
+    def test_headings(self):
+        md = """
+# This is a heading 1
+
+## This is a multiline
+heading 2
+
+### This is a **bolded  heading 3**
+
+#### _This is a heading 4 fully in italics_
+
+##### This is a heading 5 with both **bold** and _italic_ text
+
+###### This is a heading 6
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><h1>This is a heading 1</h1><h2>This is a multiline\nheading 2</h2><h3>This is a <b>bolded  heading 3</b></h3><h4><i>This is a heading 4 fully in italics</i></h4><h5>This is a heading 5 with both <b>bold</b> and <i>italic</i> text</h5><h6>This is a heading 6</h6></div>",
+        )
+
+    def test_quoteblock(self):
+        md = """
+> This is a
+>quote block
+> with some **bold text**
+>
+>_and some italic text_
+> which _can_ also be on the **same** line
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><blockquote>This is a\nquote block\nwith some <b>bold text</b>\n\n<i>and some italic text</i>\nwhich <i>can</i> also be on the <b>same</b> line</blockquote></div>",
+        )
+
+    def test_unordered_list(self):
+        md = """
+- This is an unordered list
+- with an item that has an _italic_ word
+- 
+- **and a bolded item**
+- and an item with both **bold** and _italic_ words
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><ul><li>This is an unordered list</li><li>with an item that has an <i>italic</i> word</li><li></li><li><b>and a bolded item</b></li><li>and an item with both <b>bold</b> and <i>italic</i> words</li></ul></div>",
+        )
+
+    def test_ordered_list(self):
+        md = """
+1. This is an ordered list
+2. Item 2 has an _italic_ word
+3. 
+4. **Item 4 is bolded**
+5. Item 5 has both **bold** and _italic_ words
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><ol><li>This is an ordered list</li><li>Item 2 has an <i>italic</i> word</li><li></li><li><b>Item 4 is bolded</b></li><li>Item 5 has both <b>bold</b> and <i>italic</i> words</li></ol></div>",
         )
 
 
