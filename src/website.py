@@ -1,5 +1,6 @@
 import os
 import shutil
+from blocks import markdown_to_html_node
 
 
 def copy_directory_contents(source: str, dest: str):
@@ -27,3 +28,25 @@ def copy_directory_contents(source: str, dest: str):
             copy_directory_contents(entry_source_path, entry_dest_path)
         else:
             raise Exception(f"{entry_source_path} is neither a file nor a directory")
+
+def extract_title(markdown: str) -> str:
+    lines = markdown.split("\n")
+    for line in lines:
+        if line.startswith("# ") and len(line) > 2:
+            return line[2:].strip()
+    raise Exception("there is no h1 header in the markdown file")
+
+def generate_page(from_path: str, template_path: str, dest_path: str):
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
+    markdown = ""
+    template = ""
+    with open(from_path) as markdown_file:
+        markdown = markdown_file.read()
+    with open(template_path) as template_file:
+        template = template_file.read()
+    content = markdown_to_html_node(markdown).to_html()
+    title = extract_title(markdown)
+    html = template.replace("{{ Title }}", title)
+    html = html.replace("{{ Content }}", content)
+    with open(dest_path, "w") as html_file:
+        html_file.write(html)
