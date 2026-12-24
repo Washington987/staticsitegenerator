@@ -50,3 +50,29 @@ def generate_page(from_path: str, template_path: str, dest_path: str):
     html = html.replace("{{ Content }}", content)
     with open(dest_path, "w") as html_file:
         html_file.write(html)
+
+def generate_pages_recursive(dir_path_content: str, template_path: str, dest_dir_path: str):
+    if not os.path.exists(dir_path_content):
+        raise Exception("content dir path does not exist")
+    if not os.path.isdir(dir_path_content):
+        raise Exception("content dir path is not a directory")
+    
+    if not os.path.exists(template_path):
+        raise Exception("template path does not exist")
+    if not os.path.isfile(template_path):
+        raise Exception("template path is not a file")
+    
+    if not os.path.exists(dest_dir_path):
+        os.mkdir(dest_dir_path)
+    if not os.path.isdir(dest_dir_path):
+        raise Exception("destination dir path is not a directory")
+    
+    content_entries = os.listdir(dir_path_content)
+    for entry in content_entries:
+        entry_content_path = os.path.join(dir_path_content, entry)
+        entry_dest_path  = os.path.join(dest_dir_path, entry)
+        if os.path.isfile(entry_content_path):
+             entry_dest_path = entry_dest_path.replace(".md", ".html")
+             generate_page(entry_content_path, template_path, entry_dest_path)
+        elif os.path.isdir(entry_content_path):
+             generate_pages_recursive(entry_content_path, template_path, entry_dest_path)
